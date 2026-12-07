@@ -112,11 +112,11 @@ async function loadFilmChoices() {
     const response = await fetch(SERVICE + "/films");
     if (!response.ok) return;
     const films = await response.json();
-    if (films.length < 2) return;
+    if (!films.length) return;
     $("hostFilm").replaceChildren(...films.map(({ name, slug }) => new Option(name, slug)));
     $("filmChoice").hidden = false;
   } catch {
-    // The lobby can still host Rise if the catalog request fails.
+    // Keep the embedded fallback if the catalog request fails.
   }
 }
 
