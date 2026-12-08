@@ -29,16 +29,22 @@ const BLACK_MIRROR = {
   name: "Black Mirror S7E1: Common People",
   size: 2138167999, duration: 3462.272, type: "video/mp4", width: 1920, height: 1080
 };
-const featured = {
+const previousEpisode = {
   video: BLACK_MIRROR, key: "films/black-mirror-s07e01-r1.mp4", previewName: "black-mirror-s07e01",
   captions: { key: "films/black-mirror-s07e01-en.vtt", asset: { id: "black-mirror-s07e01-en", size: 57682, enabled: false } }
+};
+const featured = {
+  video: { slug: "black-mirror-s06e05", id: "black-mirror-s06e05-r1", name: "Black Mirror S6E5: Demon 79",
+    size: 2816789904, duration: 4492.832000, type: "video/mp4", width: 1920, height: 1080 },
+  key: "films/black-mirror-s06e05-r1.mp4", previewName: "black-mirror-s06e05",
+  captions: { key: "films/black-mirror-s06e05-en.vtt", asset: { id: "black-mirror-s06e05-en", size: 71251, enabled: false } }
 };
 const previousLibrary = [
   { video: RISE, previewName: "rise-of-the-planet-of-the-apes" },
   { video: DAWN, key: "films/dawn-2014-r1.mp4", previewName: "dawn-of-the-planet-of-the-apes" },
   { video: WAR, key: "films/war-2017-r1.mp4", previewName: "war-for-the-planet-of-the-apes", captions: warCaptions }
 ];
-const library = [...previousLibrary, featured];
+const library = [...previousLibrary, previousEpisode, featured];
 const filmsById = new Map(library.map(item => [item.video.id, item]));
 const json = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 const fail = (error, status = 400) => json({ error }, status);
@@ -76,7 +82,7 @@ export default {
         "Access-Control-Max-Age": "7200"
       } });
     } else if (pathname === "/api/films" && request.method === "GET") {
-      const film = await availableFilm(env, featured);
+      const film = await availableFilm(env, featured) || await availableFilm(env, previousEpisode);
       const shown = film ? [film] : (await Promise.all(previousLibrary.map(item => availableFilm(env, item)))).filter(Boolean);
       response = json(shown.map(({ slug, name }) => ({ slug, name })));
     } else if (pathname === "/api/rooms" && request.method === "POST") {
@@ -85,11 +91,11 @@ export default {
         response = fail("Room limit reached. Try again in a minute.", 429);
       } else {
         const choice = request.body ? await readText(request, 32) : "";
-        const film = await availableFilm(env, featured);
+        const film = await availableFilm(env, featured) || await availableFilm(env, previousEpisode);
         // Keep the existing lobby usable until all the episode assets are ready.
         // After that, cached copies of the old lobby may still submit "rise".
         const video = film
-          ? (["", "rise", BLACK_MIRROR.slug].includes(choice) ? film : null)
+          ? (["", "rise", BLACK_MIRROR.slug, featured.video.slug].includes(choice) ? film : null)
           : await availableFilm(env, previousLibrary.find(item => item.video.slug === (choice || "rise")));
         response = fail("This film is unavailable.", 404);
         if (video) {
